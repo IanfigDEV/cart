@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Cartinha interativa</title>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;500;700&display=swap" rel="stylesheet">
+  <style>
+    :root{
+      --env-w: min(78vw, 360px);
+      --env-h: calc(var(--env-w) * 0.65);
+      --accent: #e57373;
+      --paper: #fffef9;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      min-height:100vh;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      background: linear-gradient(135deg,#ffdde1,#ee9ca7);
+      font-family:'Poppins',sans-serif;
+      padding:24px;
+    }
+
+    .stage{
+      position:relative;
+      width:100%;
+      max-width:720px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:20px;
+    }
+
+    .envelope{
+      width:var(--env-w);
+      height:var(--env-h);
+      position:relative;
+      background:var(--paper);
+      border-radius:8px;
+      box-shadow:0 10px 30px rgba(0,0,0,0.12);
+      border:2px solid rgba(0,0,0,0.06);
+      cursor:pointer;
+      overflow:hidden; /* IMPORTANT: esconde a carta quando fechada */
+      transition:transform .25s ease;
+    }
+    .envelope:focus{outline:3px solid rgba(255,255,255,0.25)}
+    .envelope:hover{transform:translateY(-4px)}
+
+    /* flap como pseudo-elemento */
+    .envelope::before{
+      content:'';
+      position:absolute;
+      left:50%;
+      transform:translateX(-50%);
+      top:-6%;
+      width:0;
+      height:0;
+      border-left: calc(var(--env-w) / 2) solid transparent;
+      border-right: calc(var(--env-w) / 2) solid transparent;
+      border-bottom: calc(var(--env-h) * 0.45) solid var(--accent);
+      transform-origin:center top;
+      transition:transform .8s cubic-bezier(.2,.9,.3,1);
+      z-index:3;
+    }
+
+    .letter{
+      position:absolute;
+      left:8%;
+      right:8%;
+      width:84%;
+      height:calc(var(--env-h) * 0.85);
+      top:100%; /* carta começa totalmente abaixo do envelope */
+      background:linear-gradient(180deg,#fff,#fffef9);
+      box-shadow:0 6px 18px rgba(0,0,0,0.12);
+      border-radius:6px;
+      padding:18px;
+      display:flex;
+      flex-direction:column;
+      align-items:center;
+      justify-content:center;
+      text-align:center;
+      transition:top .8s cubic-bezier(.2,.9,.3,1), transform .8s cubic-bezier(.2,.9,.3,1);
+      z-index:2;
+    }
+
+    /* estado aberto: flap vira e carta sobe */
+    .envelope.open::before{
+      transform:rotateX(-180deg);
+    }
+    .envelope.open .letter{
+      top:6%;
+      transform:translateY(0);
+    }
+
+    .letter p{
+      margin:0;
+      font-size:clamp(14px,2.2vw,18px);
+      line-height:1.5;
+      color:#333;
+    }
+
+    .reveal-btn{
+      margin-top:12px;
+      background:var(--accent);
+      color:white;
+      border:none;
+      padding:8px 12px;
+      border-radius:999px;
+      cursor:pointer;
+      font-weight:600;
+      font-size:14px;
+      box-shadow:0 6px 16px rgba(229,115,115,0.18);
+    }
+
+    .sparkle{
+      position:absolute;
+      width:8px;
+      height:8px;
+      border-radius:50%;
+      background:rgba(255,255,255,0.95);
+      opacity:0;
+      transform:translateY(0) scale(1);
+      animation:rise 1.8s forwards;
+      pointer-events:none;
+      z-index:4;
+      filter:blur(.2px);
+    }
+    @keyframes rise{
+      0%{opacity:1; transform:translateY(0) scale(1)}
+      60%{opacity:0.9}
+      100%{opacity:0; transform:translateY(-120px) scale(0.4)}
+    }
+
+    @media (max-width:420px){
+      :root{--env-w: min(90vw,320px)}
+    }
+  </style>
+</head>
+<body>
+  <div class="stage">
+    <div class="envelope" id="envelope" role="button" tabindex="0" aria-label="Abrir cartinha - clique ou pressione Enter">
+      <div class="letter" id="letter">
+        <p id="mainMessage">
+          Boa semana de provas, princesa! 🌸<br>
+          Sei que você estudou bastante e se dedicou,
+          vai dar tudo certo! Confio em tu!
+        </p>
+        <button class="reveal-btn" id="extraBtn" style="display:none">Mais um incentivo ✨</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const envelope = document.getElementById('envelope');
+    const letter = document.getElementById('letter');
+    const extraBtn = document.getElementById('extraBtn');
+
+    function toggleOpen(){
+      envelope.classList.toggle('open');
+      if(envelope.classList.contains('open')){
+        extraBtn.style.display='inline-block';
+      }else{
+        extraBtn.style.display='none';
+      }
+    }
+    envelope.addEventListener('click', toggleOpen);
+    envelope.addEventListener('keydown', (e)=>{
+      if(e.key === 'Enter' || e.key === ' '){
+        e.preventDefault();
+        toggleOpen();
+      }
+    });
+
+    extraBtn.addEventListener('click', ()=>{
+      extraBtn.disabled = true;
+      const main = document.getElementById('mainMessage');
+      main.innerHTML = 'Fique calma e confie em tu. Eu tô na torcida por você! 💪';
+    });
+
+    // Gerar brilhos limitados à área do envelope
+    function spawnSparkles(count=12){
+      document.querySelectorAll('.sparkle').forEach(s=>s.remove());
+      const rect = envelope.getBoundingClientRect();
+      for(let i=0;i<count;i++){
+        const s = document.createElement('div');
+        s.className='sparkle';
+        const left = rect.left + (Math.random()*rect.width*0.9) + (rect.width*0.05);
+        const top = rect.top + rect.height*0.3 + (Math.random()*rect.height*0.4);
+        s.style.left = left + 'px';
+        s.style.top = top + 'px';
+        s.style.animationDelay = (Math.random()*0.8)+'s';
+        const size = 4 + Math.floor(Math.random()*8);
+        s.style.width = size+'px';
+        s.style.height = size+'px';
+        document.body.appendChild(s);
+        setTimeout(()=> s.remove(), 2500);
+      }
+    }
+
+    let sparkleInterval = null;
+    envelope.addEventListener('click', ()=>{
+      if(envelope.classList.contains('open')){
+        spawnSparkles(10);
+        sparkleInterval = setInterval(()=> spawnSparkles(8), 1200);
+      }else{
+        if(sparkleInterval) clearInterval(sparkleInterval);
+      }
+    });
+
+    window.addEventListener('resize', ()=> {
+      if(envelope.classList.contains('open')){
+        spawnSparkles(8);
+      }
+    });
+  </script>
+</body>
+</html>
